@@ -7,8 +7,6 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script type="module">
         // --- Firebase Setup (Mandatory, even if not directly storing game state) ---
-        // This boilerplate is required for the environment. Future updates can use this
-        // to enable real-time multiplayer functionality via Firestore.
         import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
         import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
         import { getFirestore } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
@@ -100,6 +98,7 @@
             sessionPhase: null, 
             nextPhaseData: null, 
             isWakeLockActive: false, // Tracks user's preference for screen wake lock
+            selectedCardIndex: null, // Tracks which card is selected for discard
         };
 
         // --- Game State Initialization (Load from storage or use default) ---
@@ -154,10 +153,8 @@
                 requestWakeLock();
             } 
         });
-        
-        // --- Game Logic continues ---
 
-        // --- CORRECTED ROLE AND BOARD DISTRIBUTION (Using user's provided power positions) ---
+        // --- ROLE AND BOARD DISTRIBUTION ---
         // Powers array indices 0-5 correspond to F1-F6 policy slots.
         // F6 is always Fascist Win (no power)
         const ROLE_DISTRIBUTION = {
@@ -232,7 +229,7 @@
         const shuffle = (array) => {
             for (let i = array.length - 1; i > 0; i--) {
                 const j = Math.floor(Math.random() * (i + 1));
-                // CORRECTED: Standard array destructuring swap
+                // Standard array destructuring swap
                 [array[i], array[j]] = [array[j], array[i]];
             }
         };
@@ -358,6 +355,7 @@
             // Transition to privacy screen for the President
             gameState.nextPhaseData = { type: 'legislation', role: 'President' };
             gameState.sessionPhase = 'PRESIDENT_DISCARD';
+            gameState.selectedCardIndex = null; // Reset selection
             gameState.view = 'privacy_screen';
             render();
         };
@@ -371,6 +369,7 @@
                 // Go to privacy screen for the Chancellor
                 gameState.sessionPhase = 'CHANCELLOR_DISCARD';
                 gameState.nextPhaseData = { type: 'legislation', role: 'Chancellor' };
+                gameState.selectedCardIndex = null; // Reset selection for Chancellor
                 gameState.view = 'privacy_screen';
             } else if (gameState.sessionPhase === 'CHANCELLOR_DISCARD') {
                 const enactedPolicy = policies[0];
@@ -378,6 +377,7 @@
                 gameState.failedElections = 0; 
                 gameState.currentPolicies = [];
                 gameState.sessionPhase = null;
+                gameState.selectedCardIndex = null;
                 gameState.view = 'game_board';
             }
             render();
@@ -724,6 +724,9 @@
             const role = isPresident ? 'President' : 'Chancellor';
             const action = isPresident ? 'DISCARD ONE' : 'DISCARD ONE (Enact the remaining)';
 
+            // Check if a card is selected
+            const hasSelection = gameState.selectedCardIndex !== null && gameState.selectedCardIndex !== undefined;
+
             const sessionDiv = document.createElement('div');
             sessionDiv.className = 'flex flex-col items-center justify-center min-h-screen p-4 text-center bg-gray-900 text-white';
             
@@ -736,21 +739,53 @@
                         ${role}'s Turn: <span class="text-yellow-400 font-bold">${action}</span>
                     </h2>
                     <p class="text-sm text-gray-400 mb-6">
-                        Click the policy card you wish to discard.
+                        Tap a policy to mark it for <strong>DISCARD</strong>, then confirm.
                     </p>
 
                     <div id="policy-cards" class="flex justify-center space-x-2 md:space-x-4 mb-8">
-                        ${policies.map((policy, index) => `
-                            <div class="policy-card flex-1 p-3 md:p-4 rounded-xl shadow-lg cursor-pointer transform transition duration-200 ease-in-out hover:scale-105 active:scale-95 text-center font-black uppercase text-2xl md:text-3xl" 
-                                data-index="${index}"
-                                style="background-color: ${policy === 'Liberal' ? '#10b981' : '#ef4444'}; color: white; border: 3px solid ${policy === 'Liberal' ? '#059669' : '#b91c1c'}; height: 120px; display: flex; align-items: center; justify-content: center; user-select: none;">
-                                ${policy.charAt(0)}
-                            </div>
-                        `).join('')}
+                        ${policies.map((policy, index) => {
+                            const isSelected = gameState.selectedCardIndex === index;
+                            const isLiberal = policy === 'Liberal';
+
+                            // Determine overlay colors based on selection and card type
+                            let overlayClass = '';
+                            let iconTextColor = 'text-white';
+                            
+                            if (isSelected) {
+                                if (isLiberal) {
+                                    // Green overlay for liberal cards
+                                    overlayClass = 'bg-green-700/80';
+                                } else { // Fascist
+                                    // Red overlay for fascist cards
+                                    overlayClass = 'bg-red-700/80';
+                                }
+                            }
+                            
+                            return `
+                                <div class="policy-card relative flex-1 p-3 md:p-4 rounded-xl shadow-lg cursor-pointer transform transition duration-200 ease-in-out ${isSelected ? 'scale-95 ring-4 ring-yellow-400' : 'hover:scale-105'} text-center font-black uppercase text-2xl md:text-3xl" 
+                                    data-index="${index}"
+                                    style="background-color: ${isLiberal ? '#10b981' : '#ef4444'}; color: white; border: 3px solid ${isLiberal ? '#059669' : '#b91c1c'}; height: 140px; display: flex; align-items: center; justify-content: center; user-select: none;">
+                                    
+                                    ${policy.charAt(0)}
+                                    
+                                    <!-- OVERLAY with Semi-Transparent Trash Icon -->
+                                    ${isSelected ? `
+                                        <div class="absolute inset-0 ${overlayClass} rounded-xl flex flex-col items-center justify-center">
+                                             <svg class="w-10 h-10 ${iconTextColor} mb-1" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                                             <span class="text-xs font-bold ${iconTextColor} uppercase tracking-widest">Discard</span>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `;
+                        }).join('')}
                     </div>
                     
                     ${policies.length === 1 ? '<p class="text-lg font-bold text-green-400">Policy ready to be Enacted.</p>' : ''}
-
+                    
+                    <!-- CONFIRM BUTTON (Enabled only after selection) -->
+                    <button id="confirm-discard-btn" class="w-full max-w-sm py-4 bg-red-600 hover:bg-red-700 disabled:bg-gray-700 disabled:text-gray-500 text-white font-bold rounded-xl shadow-lg transition duration-150 ease-in-out text-xl mb-4" ${!hasSelection ? 'disabled' : ''}>
+                        ${hasSelection ? 'CONFIRM DISCARD 🗑️' : 'Select a card to Discard'}
+                    </button>
 
                     <p class="text-xs text-gray-400 mt-4">
                         Policies Remaining in Deck: ${gameState.deck.length} | Discard Pile: ${gameState.discard.length}
@@ -765,15 +800,27 @@
             sessionDiv.querySelectorAll('.policy-card').forEach(card => {
                 card.addEventListener('click', (e) => {
                     const index = parseInt(e.currentTarget.getAttribute('data-index'));
-                    handleDiscard(index);
+                    if (gameState.selectedCardIndex === index) {
+                        gameState.selectedCardIndex = null; // Toggle selection off
+                    } else {
+                        gameState.selectedCardIndex = index;
+                    }
+                    render();
                 });
             });
+            
+            sessionDiv.querySelector('#confirm-discard-btn').addEventListener('click', () => {
+                if (gameState.selectedCardIndex !== null) {
+                    handleDiscard(gameState.selectedCardIndex);
+                }
+             });
             
             sessionDiv.querySelector('#cancel-session-btn').addEventListener('click', () => {
                 gameState.deck = gameState.deck.concat(gameState.currentPolicies);
                 shuffle(gameState.deck);
                 gameState.currentPolicies = [];
                 gameState.sessionPhase = null;
+                gameState.selectedCardIndex = null;
                 
                 incrementFailedElections(); 
                 
@@ -830,6 +877,7 @@
         const renderGameBoard = () => {
             const boardDiv = document.createElement('div');
             boardDiv.className = 'flex flex-col items-center p-4 pt-4 min-h-screen bg-gray-900 font-inter text-white';
+            
             boardDiv.innerHTML = `
                 <div class="w-full max-w-md game-board-wrapper"> 
                     <h1 class="text-3xl font-extrabold text-center text-gray-100 mb-4">SECRET HITLER PASS AND PLAY</h1>
@@ -939,7 +987,7 @@
                             Start Legislation Session (Draw 3)
                         </button>
                     </div>
-
+                    
                     <!-- Footer Button Group (Wake Lock, Rules, Reset) -->
                     <div class="flex justify-center space-x-4 mt-6 pt-4 border-t border-gray-700">
                         <!-- NEW: Wake Lock Button -->
@@ -1031,172 +1079,111 @@
                 const newCount = Math.min(5, Math.max(0, gameState.policies.liberal + delta));
                 if (newCount !== gameState.policies.liberal) {
                     gameState.policies.liberal = newCount;
+                    // Check for Liberal win condition
+                    if (newCount === 5) {
+                         showTemporaryMessage("LIBERALS WIN!");
+                    }
                 }
             } else if (type === 'fascist') {
                 const newCount = Math.min(6, Math.max(0, gameState.policies.fascist + delta));
-                
-                if (newCount !== gameState.policies.fascist && delta > 0) {
-                    // Only process power change if a new policy was enacted (delta > 0)
+                if (newCount !== gameState.policies.fascist) {
                     gameState.policies.fascist = newCount;
-
-                    const count = newCount;
-                    const playerCount = gameState.playerCount;
-                    const powersArray = ROLE_DISTRIBUTION[playerCount]?.powers;
-                    // F1 is index 0, F6 is index 5
-                    const enactedPowerName = powersArray[count - 1]; 
-                    
-                    if (enactedPowerName === 'Peak next policies') {
-                        // Use existing flag to enable the 'peek' functionality
-                        gameState.policyPeekAvailable = true;
-                        showTemporaryMessage(`PEAK POLICIES POWER ACTIVATED!`);
-                    } 
-                    // If any other power is enacted (Execution or Special Election), it is tracked but also clears any pending investigation/peek.
-                    else if (enactedPowerName !== '-' && count < 6) {
-                        if (gameState.policyPeekAvailable) {
-                            gameState.policyPeekAvailable = false;
-                            console.log("Pending Investigate power cleared by new enactment.");
-                        }
-                        showTemporaryMessage(`EXECUTIVE POWER ENACTED: ${enactedPowerName.toUpperCase()}!`);
+                    // Check for Fascist win condition
+                    if (newCount === 6) {
+                        showTemporaryMessage("FASCISTS WIN!");
                     }
-                } else if (newCount !== gameState.policies.fascist) {
-                    gameState.policies.fascist = newCount;
+                    // Check for Policy Peek power trigger (Fascist 3 for 5-6 players)
+                    if (gameState.playerCount <= 6 && newCount === 3) {
+                        gameState.policyPeekAvailable = true;
+                        showTemporaryMessage("FASCIST 3 ENACTED: Policy Peek is now available!");
+                    }
+                    // Check for Investigate Loyalty power trigger (Fascist 2 or 1 for 7+ players)
+                    if (gameState.playerCount >= 7 && (newCount === 1 || newCount === 2)) {
+                        // For simplicity in this tracker, we'll represent all Investigate powers as 'Policy Peek'. 
+                        // The user can treat it as Investigate or Special Election as per the chart.
+                        // However, let's enable Policy Peek for the President for F1/F2 based on player count > 8.
+                        const power = getPowerDescription(newCount);
+                        if (power.includes('Investigate Loyalty') || power.includes('Special Election')) {
+                             gameState.policyPeekAvailable = true; // Use this flag for any 'Presidential Power'
+                             showTemporaryMessage(`FASCIST ${newCount} ENACTED: Executive Action (${power}) is now available!`);
+                        }
+                    }
                 }
             }
-            updatePolicyTrack();
+            render();
         };
 
         const updatePolicyTrack = () => {
-            if (gameState.view !== 'game_board') return;
-
-            const libCountEl = document.getElementById('liberal-count');
-            const fascCountEl = document.getElementById('fascist-count');
-            const libWinEl = document.getElementById('liberal-win');
-            const fascWinEl = document.getElementById('fascist-win');
-            
-            if (!libCountEl || !fascCountEl) return;
-
-            libCountEl.textContent = `${gameState.policies.liberal} L`;
-            fascCountEl.textContent = `${gameState.policies.fascist} F`;
-            
-            // --- Election Track Update (Visual) ---
-            for (let i = 1; i <= 3; i++) {
-                const slot = document.getElementById(`E${i}`);
-                if (slot) {
-                    if (i <= gameState.failedElections) {
-                        slot.classList.remove('bg-gray-700', 'text-gray-500', 'border-2', 'border-yellow-600');
-                        slot.classList.add('bg-yellow-500', 'text-gray-900', 'shadow-md', 'border-2', 'border-yellow-300');
-                    } else {
-                        slot.classList.remove('bg-yellow-500', 'text-gray-900', 'shadow-md', 'border-2', 'border-yellow-300');
-                        slot.classList.add('bg-gray-700', 'text-gray-500', 'border-2', 'border-yellow-600');
-                    }
-                }
-            }
-
-
-            // --- Liberal Track Update (NOW USES TEXT-WHITE WHEN ACTIVE) ---
-            for (let i = 1; i < 6; i++) {
+            // Liberal Track
+            for (let i = 1; i <= 5; i++) {
                 const slot = document.getElementById(`L${i}`);
                 if (slot) {
                     if (i <= gameState.policies.liberal) {
-                        // When active: Remove inactive colors, Add active colors (text-white)
                         slot.classList.remove('bg-gray-700', 'text-green-300');
-                        slot.classList.add('bg-green-500', 'text-white', 'shadow-2xl', 'scale-105');
+                        slot.classList.add('bg-green-600', 'text-white', 'shadow-xl');
                     } else {
-                        // When inactive: Add inactive colors (text-green-300), Remove active colors (text-white)
                         slot.classList.add('bg-gray-700', 'text-green-300');
-                        slot.classList.remove('bg-green-500', 'text-white', 'shadow-2xl', 'scale-105');
+                        slot.classList.remove('bg-green-600', 'text-white', 'shadow-xl');
                     }
                 }
             }
-
-            // --- Fascist Track Update ---
-            for (let i = 1; i < 7; i++) {
-                const slot = document.getElementById(`F${i}`);
-                if (slot) {
-                    slot.classList.remove('bg-red-500', 'text-white', 'shadow-2xl', 'scale-105', 'text-red-700/50'); 
-                    slot.classList.add('bg-gray-700', 'text-gray-400', 'border-2', 'border-red-600');
-                    
-                    if (i <= gameState.policies.fascist) {
-                        slot.classList.remove('bg-gray-700', 'text-gray-400');
-                        slot.classList.add('bg-red-500', 'text-white', 'shadow-2xl', 'scale-105');
-                    } 
-                }
+            if (gameState.policies.liberal === 5) {
+                document.getElementById('liberal-win')?.classList.remove('hidden');
+            } else {
+                document.getElementById('liberal-win')?.classList.add('hidden');
             }
 
-            // --- Win Conditions ---
-            if (gameState.policies.liberal >= 5) {
-                libWinEl.classList.remove('hidden');
-                fascWinEl.classList.add('hidden');
-            } else if (gameState.policies.fascist >= 6) {
-                fascWinEl.classList.remove('hidden');
-                libWinEl.classList.add('hidden');
+
+            // Fascist Track
+            for (let i = 1; i <= 6; i++) {
+                const slot = document.getElementById(`F${i}`);
+                if (slot) {
+                    if (i <= gameState.policies.fascist) {
+                        slot.classList.remove('bg-gray-700', 'text-gray-400');
+                        slot.classList.add('bg-red-600', 'text-white', 'shadow-xl');
+                        
+                        // Add special colors for power spots
+                        if (i >= 1 && i <= 5 && getPowerDescription(i) !== '-') {
+                            slot.classList.add('border-yellow-300'); // Highlight Power Slots
+                        }
+
+                    } else {
+                        slot.classList.add('bg-gray-700', 'text-gray-400');
+                        slot.classList.remove('bg-red-600', 'text-white', 'shadow-xl', 'border-yellow-300');
+                    }
+                }
+            }
+            if (gameState.policies.fascist === 6) {
+                 document.getElementById('fascist-win')?.classList.remove('hidden');
             } else {
-                libWinEl.classList.add('hidden');
-                fascWinEl.classList.add('hidden');
+                document.getElementById('fascist-win')?.classList.add('hidden');
             }
         };
 
 
-        // Initial setup check for wake lock
-        if (gameState.isWakeLockActive) {
-            // Attempt to re-request the lock if the user had it active
-            requestWakeLock();
-        }
+        // --- Initial Render ---
+        window.onload = () => {
+             // If the wake lock was active on load (from localStorage), try to re-request it
+            if (gameState.isWakeLockActive) {
+                requestWakeLock();
+            }
+            render();
+        };
 
-        // Initial render on load (this will call loadGameState indirectly via render)
-        window.onload = render;
     </script>
     <style>
-        /* Custom styles for aesthetic */
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
-        body {
-            font-family: 'Inter', sans-serif;
+        /* Custom styles for Tailwind overrides or specific components */
+        .game-board-wrapper {
+            max-width: 480px; /* Max width on desktop */
         }
-        /* Mobile first sizing: enforce full screen for all views */
-        #app-container {
-            min-height: 100vh;
-            width: 100vw;
-            transition: transform 0.3s ease-in-out; 
-        }
-
-        /* Landscape Orientation Rules: Adjust board width but do NOT rotate. */
-        @media (orientation: landscape) {
-            #app-container {
-                width: 100vw;
-                height: 100vh;
-                overflow: hidden; 
-            }
-            
-            /* Increase the functional width of the board wrapper for wide screens */
-            .game-board-wrapper {
-                width: 95vw; 
-                max-width: 800px; 
-            }
-        }
-
         .policy-slot {
-            transition: all 0.3s ease-in-out;
-            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
-        }
-        /* Custom class for the policy cards in the session view */
-        .policy-card {
-            border: 3px solid transparent;
-            min-width: 80px;
-        }
-        /* For the privacy screen prompt */
-        .animate-pulse {
-            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-        }
-        @keyframes pulse {
-            0%, 100% { opacity: 1; }
-            50% { opacity: .5; }
+            transition: all 0.3s ease;
         }
     </style>
 </head>
-<body class="antialiased">
-    <div id="app-container">
+<body class="bg-gray-900 min-h-screen">
+    <div id="app-container" class="min-h-screen">
         <!-- Content will be rendered here by JavaScript -->
     </div>
 </body>
 </html>
-
