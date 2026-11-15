@@ -1,6 +1,4 @@
 User-agent: *
 Allow: /
-Disallow: /varro.html
-Disallow: /secret-hitler/varro.html
 
 Sitemap: https://scutta2000.github.io/secret-hitler/sitemap.xml
