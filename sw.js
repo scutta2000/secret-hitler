@@ -1,4 +1,4 @@
-const CACHE_NAME = 'sh-dossier-static-v3';
+const CACHE_NAME = 'sh-dossier-static-v5';
 const CORE_ASSETS = [
   './',
   './index.html',

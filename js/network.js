@@ -37,6 +37,10 @@ export function generateRoomCode() {
 
 export function getOrCreateClientToken() {
   try {
+    const botParam = new URLSearchParams(window.location.search).get('bot');
+    if (botParam) {
+      return 'p_bot_' + botParam.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 16);
+    }
     let token = localStorage.getItem(CLIENT_TOKEN_KEY);
     if (!token) {
       token = 'p_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);

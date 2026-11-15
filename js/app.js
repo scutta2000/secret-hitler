@@ -90,6 +90,8 @@ const app = {
   selectedTargetId: null,
   selectedCardIndex: null,
   secretDrawerOpen: false,
+  devTapCount: 0,
+  devUnlocked: new URLSearchParams(window.location.search).get('dev') === '1',
   modal: null, // null | { type: 'RULES' | 'SLOT_INFO' | 'CONFIRM_RESET' | 'HOST_TOOLS', data?: any }
   toast: null,
 
@@ -436,9 +438,11 @@ async function joinClientRoom() {
 
   try {
     await client.connect();
-    // Clean URL query param without reloading
+    // Clean URL query param without reloading (preserving ?bot= if multi-tab testing)
     const cleanUrl = window.location.origin + window.location.pathname;
-    window.history.replaceState({}, '', `${cleanUrl}?room=${code}`);
+    const botParam = new URLSearchParams(window.location.search).get('bot');
+    const botSuffix = botParam ? `&bot=${encodeURIComponent(botParam)}` : '';
+    window.history.replaceState({}, '', `${cleanUrl}?room=${code}${botSuffix}`);
   } catch (err) {
     app.clientNetwork?.destroy();
     app.clientNetwork = null;
@@ -2081,12 +2085,29 @@ function renderModal() {
     return `
       <div class="modal-backdrop" data-action="close-modal-bg">
         <div class="modal-sheet" style="text-align:center;">
-          <div class="phase-kicker">Host Room Controls</div>
+          <div class="phase-kicker" data-action="secret-dev-tap" style="cursor:pointer;user-select:none;">Host Room Controls</div>
           <div class="room-code-banner" style="font-size:1.9rem;">${esc(app.roomCode)}</div>
           <div class="qr-frame" style="width:168px;height:168px;">${qrSvg}</div>
           <p style="font-size:0.78rem;color:var(--text-secondary);margin:0 0 12px;">
             Disconnected players can scan again anytime to automatically reclaim their seat & role.
           </p>
+
+          ${
+            app.devUnlocked && gs
+              ? `
+            <div class="dist-box" style="text-align:left;border-color:var(--gold);">
+              <div class="field-label">⚡ Dev Power Sandbox (Makes Host President)</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+                <button type="button" class="btn btn-subtle" style="min-height:36px;font-size:0.76rem;padding:4px 8px;" data-action="dev-trigger-power" data-power="PEEK">Policy Peek</button>
+                <button type="button" class="btn btn-subtle" style="min-height:36px;font-size:0.76rem;padding:4px 8px;" data-action="dev-trigger-power" data-power="INVESTIGATE">Investigate</button>
+                <button type="button" class="btn btn-subtle" style="min-height:36px;font-size:0.76rem;padding:4px 8px;" data-action="dev-trigger-power" data-power="SPECIAL_ELECTION">Special Election</button>
+                <button type="button" class="btn btn-subtle" style="min-height:36px;font-size:0.76rem;padding:4px 8px;" data-action="dev-trigger-power" data-power="EXECUTION">Execution</button>
+                <button type="button" class="btn btn-subtle" style="grid-column:1 / -1;min-height:36px;font-size:0.76rem;padding:4px 8px;" data-action="dev-trigger-power" data-power="VETO_TEST">Set 5 Fascist + Start Legislation (Veto Test)</button>
+              </div>
+            </div>
+          `
+              : ''
+          }
 
           ${
             unvotedOffline.length > 0
@@ -2647,6 +2668,60 @@ function attachGlobalListeners() {
           true
         );
         break;
+
+      case 'secret-dev-tap':
+        app.devTapCount = (app.devTapCount || 0) + 1;
+        if (app.devTapCount >= 5 && !app.devUnlocked) {
+          app.devUnlocked = true;
+          playSfx('stamp');
+          showToast('Developer Power Sandbox Unlocked');
+          render();
+        }
+        break;
+
+      case 'dev-trigger-power': {
+        const gs = app.gameState;
+        if (!gs) break;
+        const hostId = app.hostPlays ? 'host_' + getOrCreateClientToken() : gs.players[0].id;
+        const hostIdx = gs.players.findIndex((p) => p.id === hostId);
+        if (hostIdx >= 0) {
+          gs.rotationIndex = hostIdx;
+          gs.presidentId = hostId;
+        }
+        const pwr = btn.dataset.power;
+        app.selectedTargetId = null;
+        app.selectedCardIndex = null;
+
+        if (pwr === 'PEEK') {
+          gs.pendingPower = 'PEEK';
+          gs.peekCards = gs.deck.slice(-3).reverse();
+          gs.phase = 'EXECUTIVE_PEEK';
+        } else if (pwr === 'INVESTIGATE') {
+          gs.players.forEach((p) => { p.wasInvestigated = false; });
+          gs.pendingPower = 'INVESTIGATE';
+          gs.phase = 'EXECUTIVE_INVESTIGATE';
+        } else if (pwr === 'SPECIAL_ELECTION') {
+          gs.pendingPower = 'SPECIAL_ELECTION';
+          gs.phase = 'EXECUTIVE_SPECIAL_ELECTION';
+        } else if (pwr === 'EXECUTION') {
+          gs.pendingPower = 'EXECUTION';
+          gs.phase = 'EXECUTIVE_EXECUTION';
+        } else if (pwr === 'VETO_TEST') {
+          gs.policies.fascist = 5;
+          const otherAlive = gs.players.find((p) => p.alive && p.id !== gs.presidentId);
+          gs.chancellorId = otherAlive ? otherAlive.id : gs.players[1].id;
+          gs.drawnPolicies = ['Fascist', 'Fascist', 'Liberal'];
+          gs.vetoRejectedThisTurn = false;
+          gs.phase = 'LEGISLATION_PRESIDENT';
+        }
+
+        app.modal = null;
+        playSfx('stamp');
+        persistHostSession();
+        app.hostNetwork?.broadcastSync();
+        render();
+        break;
+      }
 
       // --- Multi-Phone Client & Shared Actions ---
       case 'submit-join-room':
