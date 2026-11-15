@@ -1,6 +1,8 @@
-# Secret Hitler — Classified Dossier
+# Secret Hitler — Pass & Play & QR Party Room
 
-A mobile-first redesign of **Secret Hitler** built as a 100% static web app (zero build step, zero backend costs — host directly on Cloudflare Pages, GitHub Pages, Netlify, or any static server).
+**Play Live:** [https://scutta2000.github.io/secret-hitler/](https://scutta2000.github.io/secret-hitler/) *(Mirror: [secret-hitler-4lb.pages.dev](https://secret-hitler-4lb.pages.dev/))*
+
+A free, mobile-first **Secret Hitler** tabletop companion & digital board replacement built as a 100% static web app (zero build step, zero backend costs — play around a table using one shared phone or scan a QR code so everyone plays on their own phone).
 
 ## Two Ways to Play
 

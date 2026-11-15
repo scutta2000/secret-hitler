@@ -6,9 +6,41 @@
   <meta name="theme-color" content="#110f0d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-  <meta name="description" content="Secret Hitler mobile companion & live QR party room — play on a single shared phone or connect everyone via QR code." />
 
-  <title>Secret Hitler — Classified Dossier</title>
+  <title>Secret Hitler Pass &amp; Play — Free Mobile Companion, Tracker &amp; QR Room</title>
+  <meta
+    name="description"
+    content="Play Secret Hitler in person using just your phones—no physical board required. Free mobile Pass &amp; Play tracker or multi-phone QR code room for 5–10 players with official rules, policy deck, and executive powers."
+  />
+  <meta
+    name="keywords"
+    content="Secret Hitler pass and play, Secret Hitler app, Secret Hitler mobile companion, Secret Hitler tracker, play Secret Hitler on one phone, Secret Hitler QR code, board game companion"
+  />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://scutta2000.github.io/secret-hitler/" />
+
+  <!-- Open Graph / Social Link Previews -->
+  <meta property="og:type" content="website" />
+  <meta property="og:site_name" content="Secret Hitler Pass &amp; Play" />
+  <meta property="og:url" content="https://scutta2000.github.io/secret-hitler/" />
+  <meta property="og:title" content="Secret Hitler Pass &amp; Play — Free Mobile Companion &amp; QR Party Room" />
+  <meta
+    property="og:description"
+    content="Play Secret Hitler around the table using one shared phone or scan a QR code so everyone plays privately on their own device. Free, instant, no sign-up."
+  />
+  <meta property="og:image" content="https://scutta2000.github.io/secret-hitler/assets/og-banner.jpg" />
+  <meta property="og:image:width" content="1408" />
+  <meta property="og:image:height" content="768" />
+  <meta property="og:image:alt" content="Secret Hitler Pass &amp; Play — 1930s Art Deco Mobile Companion &amp; QR Party Room" />
+
+  <!-- Twitter / X Card -->
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Secret Hitler Pass &amp; Play — Mobile Companion &amp; QR Room" />
+  <meta
+    name="twitter:description"
+    content="Play Secret Hitler in person with 5–10 players on one shared phone or via live P2P QR rooms. Official policy deck, role reveal &amp; executive powers included."
+  />
+  <meta name="twitter:image" content="https://scutta2000.github.io/secret-hitler/assets/og-banner.jpg" />
 
   <link rel="icon" type="image/svg+xml" href="./assets/icon.svg" />
   <link rel="apple-touch-icon" href="./assets/icon.svg" />
@@ -22,9 +54,72 @@
   />
 
   <link rel="stylesheet" href="./css/styles.css" />
+
+  <!-- Structured Data: WebApplication + FAQ -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "Secret Hitler Pass & Play",
+        "url": "https://scutta2000.github.io/secret-hitler/",
+        "applicationCategory": "GameApplication",
+        "genre": "Social Deduction Board Game Companion",
+        "operatingSystem": "Any (Mobile Web, iOS, Android, Desktop)",
+        "browserRequirements": "Requires JavaScript",
+        "isAccessibleForFree": true,
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        },
+        "description": "Free mobile web companion and digital board replacement for playing Secret Hitler in person with 5 to 10 players—either on a single shared phone (Pass & Play) or across multiple phones via QR code."
+      },
+      {
+        "@type": "FAQPage",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Can you play Secret Hitler in person using just phones?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Secret Hitler Pass & Play replaces the physical boards, role envelopes, ballot cards, and 17-card policy deck. You can pass a single phone around the table or open a QR Party Room so all 5–10 players receive their roles, vote JA!/NEIN!, and enact policies privately on their own phones."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Does Pass & Play work offline without Wi-Fi?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. Single-phone Pass & Play runs completely in your browser with offline PWA caching, Screen Wake Lock, sealed privacy screens, and automatic local save recovery."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 </head>
 <body>
-  <div id="app" aria-live="polite"></div>
+  <!-- Pre-rendered semantic content for search engines & instant paint; replaced cleanly when app.js mounts -->
+  <div id="app" aria-live="polite">
+    <main style="flex:1;display:flex;flex-direction:column;justify-content:center;">
+      <div class="hero-header">
+        <span class="stamp-tag">Weimar Republic · 1932 Dossier</span>
+        <h1 class="hero-title">Secret <span>Hitler</span></h1>
+        <p class="hero-subtitle">
+          Free mobile Pass &amp; Play companion &amp; live QR Party Room for 5–10 players—no physical board required.
+        </p>
+      </div>
+      <section class="deco-panel" style="font-size:0.85rem;color:var(--text-secondary);line-height:1.5;">
+        <h2 class="phase-heading" style="font-size:1.1rem;">Play In Person on One Phone or Scan via QR Code</h2>
+        <p style="margin:0 0 8px;">
+          Includes official 5–10 player role assignment, the 17-tile Policy Deck (6 Liberal, 11 Fascist) with automatic reshuffling, Chancellor term limits, simultaneous JA!/NEIN! ballots, Policy Peek, Investigate Loyalty, Special Election, Execution, Veto power, and a post-game Declassified Legislative Archive.
+        </p>
+      </section>
+    </main>
+  </div>
 
   <script type="module" src="./js/app.js"></script>
   <script>
