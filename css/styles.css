@@ -354,6 +354,8 @@ button:disabled {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .badge-gold {
@@ -390,6 +392,13 @@ button:disabled {
   letter-spacing: 0.07em;
   text-transform: uppercase;
   transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.15s ease;
+}
+
+.btn svg,
+.secret-pocket svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
 }
 
 .btn:active:not(:disabled) {
