@@ -1,6 +1,6 @@
 # Secret Hitler — Pass & Play & QR Party Room
 
-**Play Live:** [https://scutta2000.github.io/secret-hitler/](https://scutta2000.github.io/secret-hitler/) *(Mirror: [secret-hitler-4lb.pages.dev](https://secret-hitler-4lb.pages.dev/))*
+**Play Live:** [https://sh.scutta.eu/](https://sh.scutta.eu/) *(Mirrors: [secret-hitler-4lb.pages.dev](https://secret-hitler-4lb.pages.dev/) · [scutta2000.github.io/secret-hitler](https://scutta2000.github.io/secret-hitler/))*
 
 A free, mobile-first **Secret Hitler** tabletop companion & digital board replacement built as a 100% static web app (zero build step, zero backend costs — play around a table using one shared phone or scan a QR code so everyone plays on their own phone).
 

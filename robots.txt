@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://scutta2000.github.io/secret-hitler/sitemap.xml
+Sitemap: https://sh.scutta.eu/sitemap.xml
